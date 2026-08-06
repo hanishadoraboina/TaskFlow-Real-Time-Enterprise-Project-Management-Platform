@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  # ── MySQL Database Container ────────────────────────────────────────────────
+  mysql:
+    image: mysql:8.0
+    container_name: taskflow_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password_123
+      MYSQL_DATABASE: taskflow_db
+      MYSQL_USER: taskflow_user
+      MYSQL_PASSWORD: taskflow_password_123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Flask REST API & Socket.IO Backend Container ────────────────────────────
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: taskflow_backend
+    restart: always
+    environment:
+      FLASK_ENV: production
+      FLASK_DEBUG: "False"
+      SECRET_KEY: production_taskflow_secret_key_change_me
+      JWT_SECRET_KEY: production_taskflow_jwt_key_change_me
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: taskflow_user
+      DB_PASSWORD: taskflow_password_123
+      DB_NAME: taskflow_db
+      FRONTEND_URL: http://localhost,http://localhost:80,http://localhost:5173
+    ports:
+      - "5000:5000"
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # ── React Vite Frontend Container (Nginx) ───────────────────────────────────
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:5000/api
+    container_name: taskflow_frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
+  uploads_data:

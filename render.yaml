@@ -1,0 +1,37 @@
+# ── TaskFlow Render.com Deployment Blueprint ─────────────────────
+services:
+  # Flask Backend Web Service
+  - type: web
+    name: taskflow-backend
+    env: python
+    region: oregon
+    buildCommand: cd server && pip install -r requirements.txt
+    startCommand: cd server && gunicorn --worker-class eventlet -w 1 wsgi:app
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: FLASK_DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: USE_SQLITE
+        value: "true"
+      - key: FRONTEND_URL
+        sync: false # Set to your deployed frontend Vercel/Netlify URL
+
+  # React Frontend Static Site
+  - type: web
+    name: taskflow-frontend
+    env: static
+    region: oregon
+    buildCommand: cd client && npm install && npm run build
+    staticPublishPath: ./client/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false # Set to your taskflow-backend URL + /api

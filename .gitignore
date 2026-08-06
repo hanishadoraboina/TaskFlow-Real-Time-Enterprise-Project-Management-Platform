@@ -1,0 +1,44 @@
+# Logs
+*.log
+npm-debug.log*
+pip-log.txt
+
+# Databases and environments
+server/.env
+server/venv/
+server/__pycache__/
+server/instance/
+server/tests/*.db
+*.db
+*.sqlite
+
+# Python dependencies / compiled
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Node dependencies
+client/node_modules/
+client/dist/
+client/.env.local
+client/.env.*.local
+client/dist-ssr/
+
+# IDEs and Editors
+.vscode/
+.idea/
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.bak
+*.tmp
