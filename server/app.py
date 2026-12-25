@@ -40,21 +40,18 @@ def create_app(config_class=None) -> Flask:
     Migrate(app, db)
     socketio.init_app(app, cors_allowed_origins="*")
 
-    # ── Auto-create database tables on startup if missing ──────────────
-    with app.app_context():
-        try:
-            db.create_all()
-        except Exception as e:
-            print(f"[WARN] db.create_all(): {e}")
-
     # ── Ensure uploads folder exists ──────────────────────────────────
     uploads_dir = os.path.join(app.root_path, 'uploads')
     os.makedirs(uploads_dir, exist_ok=True)
 
     # ── CORS configuration ───────────────────────────────────────────
     frontend_config = app.config.get("FRONTEND_URL", "*")
-    if frontend_config and frontend_config != "*":
-        allowed_origins = [url.strip() for url in frontend_config.split(",")]
+    if frontend_config and frontend_config.strip() != "*":
+        allowed_origins = [
+            url.strip().rstrip("/")
+            for url in frontend_config.split(",")
+            if url.strip()
+        ]
     else:
         allowed_origins = "*"
 
@@ -82,8 +79,15 @@ def create_app(config_class=None) -> Flask:
     app.register_blueprint(activity_bp, url_prefix="/api/activity")
     app.register_blueprint(notification_bp, url_prefix="/api/notifications")
 
-    # ── Import models for Flask-Migrate detection ─────────────────────
-    from models import User  # noqa: F401
+    # ── Import models for Flask-Migrate detection & table creation ────
+    import models  # noqa: F401
+
+    # ── Auto-create database tables on startup if missing ─────────────
+    with app.app_context():
+        try:
+            db.create_all()
+        except Exception as e:
+            print(f"[WARN] db.create_all(): {e}")
 
     # ── Global error handlers ─────────────────────────────────────────
 
